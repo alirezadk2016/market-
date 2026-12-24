@@ -1,7 +1,7 @@
 /* An original A.z mechanical design study. The visual references are classical
  * gold day/date watches; this is not a replica or a catalogue product model. */
 import { createMovement } from './timepiece-movement.js?v=watch-prestige-20261105';
-import { createStrap } from './timepiece-strap.js?v=watch-prestige-20261105';
+import { createStrap } from './timepiece-strap.js?v=bracelet-5row-20261224';
 
 export function createTimepieceModel(THREE, resources) {
   const { ownGeometry: geo, ownMaterial: mat, textures, document } = resources;

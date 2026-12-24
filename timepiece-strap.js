@@ -24,15 +24,15 @@ export function createStrap(THREE, resources) {
     }
     ctx.putImageData(pixels,0,0); brushing=new THREE.CanvasTexture(canvas); textures.add(brushing);
   }
-  const polished=mat(new THREE.MeshPhysicalMaterial({color:'#cdd2d3',metalness:1,roughness:.19,clearcoat:.08,clearcoatRoughness:.15,envMapIntensity:.90}));
-  const brushed=mat(new THREE.MeshPhysicalMaterial({color:'#9da8ac',metalness:1,roughness:.29,anisotropy:.55,bumpMap:brushing,bumpScale:.0008,envMapIntensity:.86}));
+  const polished=mat(new THREE.MeshPhysicalMaterial({color:'#c6cbcd',metalness:1,roughness:.11,clearcoat:.12,clearcoatRoughness:.10,envMapIntensity:.72}));
+  const brushed=mat(new THREE.MeshPhysicalMaterial({color:'#7f8a90',metalness:1,roughness:.40,anisotropy:.70,bumpMap:brushing,bumpScale:.0013,envMapIntensity:.54}));
   const recessed=mat(new THREE.MeshStandardMaterial({color:'#343d40',metalness:.9,roughness:.28}));
   // Each link has a genuinely rounded top and a shallow flat underside, extruded
   // across the bracelet. Fine gaps remain between both rows and link sections.
   function linkGeometry() {
-    const s=new THREE.Shape(); s.moveTo(-.126,-.055); s.lineTo(.126,-.055); s.lineTo(.126,0);
-    s.absellipse(0,0,.126,.112,0,Math.PI,false); s.lineTo(-.126,-.055);
-    const g=new THREE.ExtrudeGeometry(s,{depth:1,steps:1,bevelEnabled:true,bevelSize:.009,bevelThickness:.009,bevelSegments:2,curveSegments:12});
+    const s=new THREE.Shape(); s.moveTo(-.098,-.072); s.lineTo(.098,-.072); s.lineTo(.098,0);
+    s.absellipse(0,0,.098,.034,0,Math.PI,false); s.lineTo(-.098,-.072);
+    const g=new THREE.ExtrudeGeometry(s,{depth:1,steps:1,bevelEnabled:true,bevelSize:.007,bevelThickness:.007,bevelSegments:2,curveSegments:14});
     g.applyMatrix4(new THREE.Matrix4().set(0,0,1,-.5, 1,0,0,0, 0,1,0,0, 0,0,0,1));
     return geo(g);
   }
@@ -42,7 +42,7 @@ export function createStrap(THREE, resources) {
     const y=2.15*cos+1.45*Math.sin(t*Math.PI), z=-.15-3.10*Math.pow(sin,1.5);
     const dy=-2.15*Math.PI/2*sin+1.45*Math.PI*Math.cos(t*Math.PI);
     const dz=-3.10*1.5*Math.sqrt(Math.max(0,sin))*cos*Math.PI/2;
-    return {y,z,rx:Math.atan2(dz,dy),width:2.10-.29*t};
+    return {y,z,rx:Math.atan2(dz,dy),width:1.52-.21*t};
   }
   // Equal arc-length spacing keeps each small articulation gap consistent even
   // where the bracelet bends under the wrist, unlike uniform parameter steps.
@@ -52,25 +52,30 @@ export function createStrap(THREE, resources) {
     let i=1; while(i<samples.length-1&&samples[i].d<d)i++;
     const a=samples[i-1],b=samples[i],t=a.t+(b.t-a.t)*(d-a.d)/(b.d-a.d); return section(t);
   }
-  const rows=Math.floor((total-.50)/.286), pitch=(total-.50)/rows;
-  const centres=[],outers=[],pins=[],heads=[];
+  const rows=Math.floor((total-.50)/.214), pitch=(total-.50)/rows;
+  const centres=[],mids=[],edges=[],pins=[],heads=[];
+  const AIR=.020;
   for(let i=0;i<=rows;i++) {
-    const p=atDistance(i*pitch), c=p.width*.445, side=(p.width-c-.07)/2, x=c/2+.035+side/2;
+    const p=atDistance(i*pitch), usable=p.width-4*AIR;
+    const c=usable*.276, mid=usable*.221, edge=usable*.141;
+    const xMid=c/2+AIR+mid/2, xEdge=c/2+AIR+mid+AIR+edge/2;
     centres.push({x:0,y:p.y,z:p.z,rx:p.rx,sx:c});
     for(const sign of [-1,1]) {
-      outers.push({x:sign*x,y:p.y,z:p.z,rx:p.rx,sx:side});
-      heads.push({x:sign*(p.width/2+.01),y:p.y,z:p.z-.008,ry:Math.PI/2});
+      mids.push({x:sign*xMid,y:p.y,z:p.z,rx:p.rx,sx:mid});
+      edges.push({x:sign*xEdge,y:p.y,z:p.z,rx:p.rx,sx:edge});
+      heads.push({x:sign*(p.width/2+.008),y:p.y,z:p.z-.008,ry:Math.PI/2});
     }
-    pins.push({x:0,y:p.y,z:p.z-.008,sx:p.width/2.10});
+    pins.push({x:0,y:p.y,z:p.z-.008,sx:p.width/1.52});
   }
-  const pinG=new THREE.CylinderGeometry(.030,.030,2.10,12); pinG.rotateZ(Math.PI/2);
-  const headShape=new THREE.Shape(); headShape.absarc(0,0,.038,0,Math.PI*2);
-  const slot=new THREE.Path();slot.moveTo(-.021,-.0035);slot.lineTo(.021,-.0035);slot.lineTo(.021,.0035);slot.lineTo(-.021,.0035);slot.closePath();headShape.holes.push(slot);
+  const pinG=new THREE.CylinderGeometry(.024,.024,1.52,12); pinG.rotateZ(Math.PI/2);
+  const headShape=new THREE.Shape(); headShape.absarc(0,0,.030,0,Math.PI*2);
+  const slot=new THREE.Path();slot.moveTo(-.016,-.003);slot.lineTo(.016,-.003);slot.lineTo(.016,.003);slot.lineTo(-.016,.003);slot.closePath();headShape.holes.push(slot);
   const headG=new THREE.ExtrudeGeometry(headShape,{depth:.014,bevelEnabled:false,curveSegments:8});
   for(const lower of [false,true]) {
     const half=role(new THREE.Group(),'bracelet-half'); half.rotation.z=lower?Math.PI:0; strap.add(half);
     batch(half,links,polished,centres,'bracelet-link').userData.finish='polished-centre';
-    batch(half,links,brushed,outers,'bracelet-link').userData.finish='brushed-outer';
+    batch(half,links,polished,mids,'bracelet-link').userData.finish='polished-inner';
+    batch(half,links,brushed,edges,'bracelet-link').userData.finish='brushed-edge';
     batch(half,geo(pinG.clone()),brushed,pins,'bracelet-pin');
     batch(half,geo(headG.clone()),polished,heads,'bracelet-pin-head');
   }
@@ -81,17 +86,17 @@ export function createStrap(THREE, resources) {
   }
   function plate(w,h,r,depth) {return geo(new THREE.ExtrudeGeometry(roundedRect(w,h,r),{depth,steps:1,bevelEnabled:true,bevelSize:.018,bevelThickness:.018,bevelSegments:2,curveSegments:8}));}
   const clasp=role(new THREE.Group(),'clasp'); clasp.position.set(0,0,-3.28); clasp.rotation.x=Math.PI; strap.add(clasp);
-  const frame=roundedRect(1.79,1.27,.10); frame.holes.push(roundedRect(1.57,.99,.065));
+  const frame=roundedRect(1.30,1.16,.09); frame.holes.push(roundedRect(1.12,.90,.058));
   mesh(clasp,geo(new THREE.ExtrudeGeometry(frame,{depth:.065,bevelEnabled:true,bevelSize:.014,bevelThickness:.014,bevelSegments:2,curveSegments:8})),brushed,'clasp-frame',0,0,-.08);
-  mesh(clasp,plate(1.73,1.16,.10,.065),brushed,'clasp-cover',0,0,0);
+  mesh(clasp,plate(1.25,1.06,.09,.060),brushed,'clasp-cover',0,0,0);
   // Narrow polished shoulder and recessed two-piece folding blades.
-  mesh(clasp,plate(1.67,.24,.07,.022),polished,'clasp-shoulder',0,.43,.065);
-  const blades=[{x:-.27,y:0,z:-.12},{x:.27,y:0,z:-.15}];
-  batch(clasp,plate(.43,.96,.07,.028),polished,blades,'clasp-folding-blade');
-  const hingeG=new THREE.CylinderGeometry(.057,.057,1.68,24); hingeG.rotateZ(Math.PI/2);
+  mesh(clasp,plate(1.20,.22,.06,.020),polished,'clasp-shoulder',0,.43,.065);
+  const blades=[{x:-.20,y:0,z:-.11},{x:.20,y:0,z:-.14}];
+  batch(clasp,plate(.31,.88,.06,.026),polished,blades,'clasp-folding-blade');
+  const hingeG=new THREE.CylinderGeometry(.049,.049,1.21,24); hingeG.rotateZ(Math.PI/2);
   batch(clasp,geo(hingeG),polished,[{x:0,y:-.54,z:-.015},{x:0,y:.54,z:-.015}],'clasp-hinge');
-  const lineG=geo(new THREE.BoxGeometry(1.43,.012,.006));
+  const lineG=geo(new THREE.BoxGeometry(1.03,.011,.006));
   batch(clasp,lineG,recessed,[{x:0,y:-.37,z:.069},{x:0,y:.29,z:.069}],'clasp-recess');
-  strap.userData.design={material:'white-metal',links:(rows+1)*6,spacing:'arc-length',concealedFoldingClasp:true};
+  strap.userData.design={material:'white-metal',rows:5,links:(rows+1)*10,spacing:'arc-length',concealedFoldingClasp:true};
   return {strap,leatherMaterial:null};
 }
