@@ -65,12 +65,12 @@
 .luxury-enquiry .salon-enquiry-form h3{margin:0 0 35px;font:600 35px/1.062 Archivo,'Helvetica Neue',Arial,sans-serif;letter-spacing:-.032em;color:#e2e3d8}
 .luxury-enquiry .salon-enquiry-form label{margin:26px 0 8px;font-size:12px;color:#c1c9b7}
 .luxury-enquiry .salon-enquiry-form label span{color:#8d9a84}
-.luxury-enquiry .salon-enquiry-form select,.luxury-enquiry .salon-enquiry-form textarea{min-height:50px;padding:12px 0;border:0;border-bottom:1px solid #697460;background:transparent;color:var(--luxury-paper);font-size:16px;line-height:1.7;box-shadow:none;transition:border-color .18s,background .18s}
-.luxury-enquiry .salon-enquiry-form select{padding-inline-end:24px}
+.luxury-enquiry .salon-enquiry-form select,.luxury-enquiry .salon-enquiry-form textarea{min-height:54px;padding:15px 17px;border:1px solid rgba(201,212,189,.19);border-radius:2px;background:linear-gradient(180deg,rgba(255,255,255,.028),rgba(255,255,255,.008));color:var(--luxury-paper);font-size:16px;line-height:1.7;box-shadow:inset 0 1px 0 rgba(255,255,255,.035);transition:border-color .2s,background .2s,box-shadow .2s}
+.luxury-enquiry .salon-enquiry-form select{padding-inline-end:40px}
 .luxury-enquiry .salon-enquiry-form select option{background:#151a1b;color:var(--luxury-paper)}
 .luxury-enquiry .salon-enquiry-form textarea{min-height:128px;resize:vertical}
-.luxury-enquiry .salon-enquiry-form select:hover,.luxury-enquiry .salon-enquiry-form textarea:hover{border-bottom-color:#a5af9b}
-.luxury-enquiry .salon-enquiry-form select:focus-visible,.luxury-enquiry .salon-enquiry-form textarea:focus-visible{outline:1px solid #c9d4bd;outline-offset:5px;border-bottom-color:#d2dac8;background:#151c1c}
+.luxury-enquiry .salon-enquiry-form select:hover,.luxury-enquiry .salon-enquiry-form textarea:hover{border-color:rgba(201,212,189,.36);background:linear-gradient(180deg,rgba(255,255,255,.045),rgba(255,255,255,.014))}
+.luxury-enquiry .salon-enquiry-form select:focus-visible,.luxury-enquiry .salon-enquiry-form textarea:focus-visible{outline:none;border-color:#c9d4bd;background:rgba(255,255,255,.055);box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 0 0 3px rgba(201,212,189,.16)}
 .luxury-enquiry .salon-enquiry-form textarea::placeholder{color:#9aa591}
 .luxury-draft-actions{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:center;margin-top:30px}
 .luxury-enquiry .salon-compose{min-height:54px;width:100%;margin:0;border:1px solid #d9ddce;background:#e5e5da;color:#171c18;box-shadow:none;font-size:12px;letter-spacing:0;transition:background .2s,border-color .2s,scale .15s}

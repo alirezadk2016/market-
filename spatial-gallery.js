@@ -148,6 +148,41 @@
     wake();
   }
 
+  // The carousel's <img> for this scene, if it is the same photograph the
+  // texture wants. Scenes past the first hold their source in data-src, so
+  // promoting it here is the one download that both uses.
+  async function fromScene(index, key, mode) {
+    const image = document.querySelector('.cinema-scene[data-scene="' + index + '"] img.cinema-image');
+    if (!image) return null;
+    const wanted = photography[key][mode];
+    const picture = image.parentElement;
+    if (picture && picture.tagName === 'PICTURE') {
+      picture.querySelectorAll('source[data-srcset]').forEach(source => {
+        source.srcset = source.dataset.srcset;
+        delete source.dataset.srcset;
+      });
+    }
+    if (image.dataset.src) {
+      image.src = image.dataset.src;
+      delete image.dataset.src;
+    }
+    // currentSrc settles only once the browser has picked from <picture>
+    if (!image.currentSrc && !image.complete) {
+      await new Promise(resolve => {
+        image.addEventListener('load', resolve, { once: true });
+        image.addEventListener('error', resolve, { once: true });
+      });
+    }
+    const chosen = (image.currentSrc || image.src || '').split('/').pop().split(/[?#]/)[0];
+    if (chosen !== wanted) return null;
+    try { if (typeof image.decode === 'function') await image.decode(); }
+    catch (_) { return null; }
+    if (!image.naturalWidth) return null;
+    const texture = new THREE.Texture(image);
+    texture.needsUpdate = true;
+    return texture;
+  }
+
   async function loadTextureSet(mode) {
     const ownRevision = ++textureRevision;
     const loadedTextures = [];
@@ -157,8 +192,15 @@
     if (ready) { hero.classList.remove('has-spatial'); hero.dataset.spatial = 'loading'; }
     try {
       const loader = new THREE.TextureLoader();
-      const textures = await Promise.all(keys.map(async key => {
-        const texture = await loader.loadAsync(asset('assets/' + photography[key][mode]));
+      const textures = await Promise.all(keys.map(async (key, index) => {
+        // The page already carries these four photographs as the carousel's own
+        // <img> elements. Asking TextureLoader for the URL opened a second
+        // request for each one — two of them downloaded twice over, and the
+        // scenes held back by data-src were pulled in regardless, which undid
+        // the deferral entirely. Decoding the carousel's own element instead
+        // means one download serves both the picture and the texture.
+        const texture = await fromScene(index, key, mode) ||
+          await loader.loadAsync(asset('assets/' + photography[key][mode]));
         if (destroyed || ownRevision !== textureRevision) { texture.dispose(); throw new Error('Superseded texture set'); }
         loadedTextures.push(texture);
         texture.colorSpace = THREE.SRGBColorSpace;
@@ -484,11 +526,32 @@
     approach?.disconnect();
     start().catch(() => fallback('initialisation')).finally(clearPending);
   }
+  // The hero photograph is what the visitor is waiting to see, and it is the
+  // page's largest paint. An idle callback with a 2.5s timeout fires long
+  // before that picture has arrived on a slow connection, so 703KB of three.js
+  // was competing with it for the same bandwidth and pushing the largest paint
+  // past five seconds. Hold the upgrade until the picture itself is in.
+  function heroPainted() {
+    const image = document.querySelector('.cinema-scene.is-active img.cinema-image') ||
+      document.querySelector('.cinema-scene img.cinema-image');
+    if (!image) return Promise.resolve();
+    if (image.complete && image.naturalWidth) return Promise.resolve();
+    return new Promise(resolve => {
+      const done = () => resolve();
+      image.addEventListener('load', done, { once: true });
+      image.addEventListener('error', done, { once: true });
+      // never let a stalled picture hold the upgrade for ever
+      setTimeout(done, 8000);
+    });
+  }
   function queue() {
     if (upgradeQueued || upgradeStarted || destroyed || initialDestinationHeld || document.readyState !== 'complete' ||
       pageHidden || document.visibilityState === 'hidden' || !nearHero()) return;
     upgradeQueued = true;
-    (window.requestIdleCallback || (fn => setTimeout(fn, 320)))(begin, { timeout: 2500 });
+    heroPainted().then(() => {
+      if (destroyed || upgradeStarted) { upgradeQueued = false; return; }
+      (window.requestIdleCallback || (fn => setTimeout(fn, 320)))(begin, { timeout: 2500 });
+    });
   }
   if (initialDestinationHeld) {
     // Native fragment navigation can move the page after load/idle delivery.

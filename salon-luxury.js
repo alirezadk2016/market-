@@ -84,7 +84,7 @@
       home.href = '#entrance';
       home.setAttribute('aria-label', t('menu.homeLabel', 'Return to the A.z entrance'));
       const mark = document.createElement('img');
-      mark.src = 'assets/logo-silver.png';
+      mark.src = 'assets/logo-silver-192.webp';
       mark.alt = 'A.z';
       mark.width = 64;
       mark.height = 64;
