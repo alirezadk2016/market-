@@ -1,7 +1,7 @@
 /* An original A.z mechanical design study. The visual references are classical
  * gold day/date watches; this is not a replica or a catalogue product model. */
 import { createMovement } from './timepiece-movement.js?v=watch-prestige-20261105';
-import { createStrap } from './timepiece-strap.js?v=az-octave-20261224';
+import { createStrap } from './timepiece-strap.js?v=az-round-20261224';
 
 export function createTimepieceModel(THREE, resources) {
   const { ownGeometry: geo, ownMaterial: mat, textures, document } = resources;
@@ -76,45 +76,46 @@ export function createTimepieceModel(THREE, resources) {
   const {strap,leatherMaterial}=createStrap(THREE,resources); model.add(strap);
   const dial=group(model,'dial'), hands=group(model,'hands'), glass=group(model,'crystal');
 
-  // ------------------------------------------------------------------
-  //  A.z Octave — a cushion case with an integrated bracelet.
-  //
-  //  The round case with four applied lugs is the shape every rendered
-  //  watch arrives in, and the lugs were the part that always read as
-  //  stuck on. A cushion carries its own silhouette, and running the
-  //  bracelet straight out of the flank removes the lug problem rather
-  //  than solving it: there is nothing applied to the case at all.
-  //
-  //  The dial stays round inside it. A round dial in a cushion case is a
-  //  genuine watchmaking form, and it leaves the movement study, the
-  //  hands and the crystal exactly as they were.
-  // ------------------------------------------------------------------
-  const HALF = 2.14, CORNER = .96;
-  function cushion(half, corner, holes) {
-    const shape = roundedRect(0, 0, half * 2, half * 2, corner);
-    (holes || []).forEach(hole => shape.holes.push(hole));
-    return shape;
+  // Broad, softly convex case shoulders; a satin middle is bounded by polished
+  // chamfers. The open rear belongs to this original interactive design study.
+  mesh(model,lathe([[1.76,-.29],[1.97,-.29],[2.075,-.24],[2.11,-.12],[2.11,.08],[2.07,.17],[1.93,.205],[1.76,.18],[1.76,-.29]]),satinGold,'case');
+  mesh(model,lathe([[1.79,-.30],[2.02,-.30],[2.075,-.275],[2.075,-.245],[2.02,-.23],[1.79,-.23],[1.79,-.30]]),gold,'caseback-rim');
+  mesh(model,ring(1.91,1.70,.025,.007),gold,'caseback-inner',0,0,-.315);
+  mesh(model,lathe([[1.75,.17],[1.80,.17],[1.825,.31],[1.80,.365],[1.765,.37],[1.75,.17]]),lightGold,'inner-bezel');
+  // A.z bezel: a single flat polished crown held between two crisp chamfers,
+  // the inner one falling away to the dial. Nothing is applied to it — the
+  // light does the work, which is why the edges are cut sharp and the crown
+  // is left plain.
+  mesh(model,lathe([[1.790,.168],[1.796,.312],[1.850,.372],[1.942,.376],[2.040,.316],[2.108,.248],[2.132,.206],[2.112,.182],[2.025,.168],[1.790,.168]],192),gold,'bezel');
+  mesh(model,ring(1.940,1.852,.007,.002),lightGold,'bezel-crown-edge',0,0,.3765);
+  const lugShape=new THREE.Shape();lugShape.moveTo(.78,1.62);
+  lugShape.bezierCurveTo(1.00,1.56,1.34,1.61,1.40,1.79);
+  lugShape.bezierCurveTo(1.38,2.02,1.29,2.30,1.20,2.38);
+  lugShape.quadraticCurveTo(1.09,2.42,1.02,2.34);
+  lugShape.lineTo(.99,2.07);lugShape.quadraticCurveTo(.97,1.80,.78,1.62);
+  const lug=extrude(lugShape,.245,.047,20);lug.translate(0,0,-.25);
+  (() => {
+    const pos=lug.attributes.position, root=1.60, tip=2.42, span=tip-root;
+    for(let i=0;i<pos.count;i++){
+      const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i);
+      const t=Math.min(1,Math.max(0,(Math.abs(y)-root)/span)), ease=t*t*(3-2*t);
+      // thinner and slightly narrower towards the tip, and the underside
+      // lifts away from the wrist as a real lug does
+      pos.setXYZ(i, x*(1-.08*ease), y, (z+.1225)*(1-.20*ease)-.1225);
+    }
+    pos.needsUpdate=true; lug.computeVertexNormals();
+  })();
+  for(const x of [-1,1])for(const y of [-1,1]) {
+    const baked=lug.clone();baked.scale(x,y,1);
+    if(x*y<0) {
+      const indices=baked.index?Array.from(baked.index.array):Array.from({length:baked.attributes.position.count},(_,i)=>i);
+      for(let i=0;i<indices.length;i+=3){const b=indices[i+1];indices[i+1]=indices[i+2];indices[i+2]=b;}
+      baked.setIndex(indices);
+    }
+    baked.computeVertexNormals();mesh(model,geo(baked),gold,'case-lug');
   }
-  const opening = radius => { const hole = new THREE.Path(); hole.absarc(0, 0, radius, 0, TAU, true); return hole; };
-
-  // The body is one block, satin across its flank, with the bevel of the
-  // extrusion doing the softening a cushion needs at its corners.
-  mesh(model, extrude(cushion(HALF, CORNER, [opening(1.78)]), .36, .032, 30), satinGold, 'case', 0, 0, -.215);
-  // A polished step stands proud of the satin, which is where a cushion
-  // case gets its line: one bright edge running right round the shape.
-  mesh(model, extrude(cushion(HALF - .040, CORNER - .026, [opening(1.80)]), .050, .010, 30), gold, 'case-step', 0, 0, .135);
-  // The caseback repeats the cushion so the watch reads as one solid.
-  mesh(model, extrude(cushion(HALF - .068, CORNER - .044, [opening(1.70)]), .038, .014, 26), gold, 'caseback-rim', 0, 0, -.318);
-  mesh(model, ring(1.91, 1.70, .025, .007), gold, 'caseback-inner', 0, 0, -.318);
-
-  // The bezel is the cushion again, opened by a true circle: the meeting of
-  // the two shapes is the whole design, so the opening is cut clean and the
-  // crown left plain for the light to travel across.
-  mesh(model, extrude(cushion(HALF - .075, CORNER - .048, [opening(1.80)]), .072, .012, 34), gold, 'bezel', 0, 0, .215);
-  mesh(model, ring(1.862, 1.806, .006, .002), lightGold, 'bezel-opening-edge', 0, 0, .370);
-  mesh(model, lathe([[1.75,.17],[1.80,.17],[1.825,.31],[1.80,.365],[1.765,.37],[1.75,.17]]), lightGold, 'inner-bezel');
-
-  const crown=group(model,'crown');crown.position.set(2.26,0,-.025);crown.rotation.y=Math.PI/2;
+  instances(model,cylinder(.043,2.13,20),gold,[[0,2.17,-.15,0,Math.PI/2,0],[0,-2.17,-.15,0,Math.PI/2,0]],'spring-bar');
+  const crown=group(model,'crown');crown.position.set(2.17,0,-.025);crown.rotation.y=Math.PI/2;
   mesh(crown,cylinder(.17,.15,48),satinGold,'crown-stem');
   mesh(crown,lathe([[.13,-.17],[.21,-.17],[.238,-.13],[.238,.13],[.21,.17],[.13,.17],[.13,-.17]],64),gold,'crown-body',0,0,.10);
   instances(crown,geo(new THREE.BoxGeometry(.014,.025,.230)),gold,Array.from({length:44},(_,i)=>{
