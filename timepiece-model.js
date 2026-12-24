@@ -1,7 +1,7 @@
 /* An original A.z mechanical design study. The visual references are classical
  * gold day/date watches; this is not a replica or a catalogue product model. */
 import { createMovement } from './timepiece-movement.js?v=watch-prestige-20261105';
-import { createStrap } from './timepiece-strap.js?v=bracelet-5row-20261224';
+import { createStrap } from './timepiece-strap.js?v=az-original-20261224';
 
 export function createTimepieceModel(THREE, resources) {
   const { ownGeometry: geo, ownMaterial: mat, textures, document } = resources;
@@ -66,7 +66,7 @@ export function createTimepieceModel(THREE, resources) {
     }
     ctx.putImageData(data,0,0);
   });
-  const gold = mat(new THREE.MeshPhysicalMaterial({ color:'#e6c279', metalness:1, roughness:.20, clearcoat:.12, clearcoatRoughness:.16, envMapIntensity:1.02 }));
+  const gold = mat(new THREE.MeshPhysicalMaterial({ color:'#d8bd8b', metalness:1, roughness:.155, clearcoat:.14, clearcoatRoughness:.12, envMapIntensity:.84 }));
   const satinGold = mat(new THREE.MeshPhysicalMaterial({ color:'#d8b56b', metalness:1, roughness:.34, bumpMap:brushing, bumpScale:.0013, anisotropy:.45, envMapIntensity:1.0 }));
   const lightGold = mat(new THREE.MeshPhysicalMaterial({ color:'#f3d698', metalness:1, roughness:.17, envMapIntensity:1.08 }));
   const lume = mat(new THREE.MeshStandardMaterial({ color:'#ece9d5', metalness:0, roughness:.59 }));
@@ -82,28 +82,29 @@ export function createTimepieceModel(THREE, resources) {
   mesh(model,lathe([[1.79,-.30],[2.02,-.30],[2.075,-.275],[2.075,-.245],[2.02,-.23],[1.79,-.23],[1.79,-.30]]),gold,'caseback-rim');
   mesh(model,ring(1.91,1.70,.025,.007),gold,'caseback-inner',0,0,-.315);
   mesh(model,lathe([[1.75,.17],[1.80,.17],[1.825,.31],[1.80,.365],[1.765,.37],[1.75,.17]]),lightGold,'inner-bezel');
-  // Radially cut facets, rather than a stack of cylinders or a flat gold rim.
-  function flutedBezel() {
-    const profile=[[1.79,.305],[1.84,.389],[2.055,.353],[2.135,.245],[2.12,.190],[2.025,.168],[1.79,.168]], positions=[];
-    const steps=120*4, point=(a,j)=>{
-      const t=a/steps*TAU, tooth=(a%4===1||a%4===2)?1:0;
-      const radial=j===2?.007*tooth:j===3?.003*tooth:0;
-      const rise=j===1?.003*tooth:j===2?.015*tooth:0;
-      return [Math.cos(t)*(profile[j][0]+radial),Math.sin(t)*(profile[j][0]+radial),profile[j][1]+rise];
-    };
-    for(let i=0;i<steps;i++)for(let j=0;j<profile.length;j++) {
-      const k=(j+1)%profile.length,a=point(i,j),b=point(i+1,j),c=point(i,k),d=point(i+1,k);
-      positions.push(...a,...c,...b,...b,...c,...d);
-    }
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.computeVertexNormals();return geo(g);
-  }
-  mesh(model,flutedBezel(),gold,'bezel-flutes');
+  // A.z bezel: a single flat polished crown held between two crisp chamfers,
+  // the inner one falling away to the dial. Nothing is applied to it — the
+  // light does the work, which is why the edges are cut sharp and the crown
+  // is left plain.
+  mesh(model,lathe([[1.790,.168],[1.796,.312],[1.850,.372],[1.942,.376],[2.040,.316],[2.108,.248],[2.132,.206],[2.112,.182],[2.025,.168],[1.790,.168]],192),gold,'bezel');
+  mesh(model,ring(1.940,1.852,.007,.002),lightGold,'bezel-crown-edge',0,0,.3765);
   const lugShape=new THREE.Shape();lugShape.moveTo(.78,1.62);
   lugShape.bezierCurveTo(1.00,1.56,1.34,1.61,1.40,1.79);
   lugShape.bezierCurveTo(1.38,2.02,1.29,2.30,1.20,2.38);
   lugShape.quadraticCurveTo(1.09,2.42,1.02,2.34);
   lugShape.lineTo(.99,2.07);lugShape.quadraticCurveTo(.97,1.80,.78,1.62);
   const lug=extrude(lugShape,.245,.047,20);lug.translate(0,0,-.25);
+  (() => {
+    const pos=lug.attributes.position, root=1.60, tip=2.42, span=tip-root;
+    for(let i=0;i<pos.count;i++){
+      const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i);
+      const t=Math.min(1,Math.max(0,(Math.abs(y)-root)/span)), ease=t*t*(3-2*t);
+      // thinner and slightly narrower towards the tip, and the underside
+      // lifts away from the wrist as a real lug does
+      pos.setXYZ(i, x*(1-.08*ease), y, (z+.1225)*(1-.20*ease)-.1225);
+    }
+    pos.needsUpdate=true; lug.computeVertexNormals();
+  })();
   for(const x of [-1,1])for(const y of [-1,1]) {
     const baked=lug.clone();baked.scale(x,y,1);
     if(x*y<0) {
@@ -133,15 +134,7 @@ export function createTimepieceModel(THREE, resources) {
       ctx.fillText(String((27+i)%31+1),0,0);ctx.restore();
     }
   },true);
-  const dayPrint=texture(2048,(ctx,n)=>{
-    ctx.fillStyle='#f4f0df';ctx.fillRect(0,0,n,n);ctx.translate(n/2,n/2);
-    ctx.fillStyle='#18221d';ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='500 69px Arial,sans-serif';
-    ['WEDNESDAY','THURSDAY','FRIDAY','SATURDAY','SUNDAY','MONDAY','TUESDAY'].forEach((text,i)=>{
-      const a=i/7*TAU;ctx.save();ctx.rotate(a);ctx.fillText(text,0,-n*.369);ctx.restore();
-    });
-  },true);
   const dateMaterial=mat(new THREE.MeshStandardMaterial({map:datePrint,color:'#ffffff',roughness:.73,metalness:0}));
-  const dayMaterial=mat(new THREE.MeshStandardMaterial({map:dayPrint,color:'#ffffff',roughness:.73,metalness:0}));
   // Both maps use a common 3.57-unit circular UV domain.
   function mapFace(g) {
     const uv=g.attributes.uv,p=g.attributes.position;
@@ -152,29 +145,30 @@ export function createTimepieceModel(THREE, resources) {
   dateWheel.userData.selectedDate=28;
   // A real open sector at three leaves clearance above the outer date disc.
   // This static cutaway avoids drawing a second date over an occluding wheel.
-  const dayDisc=dayArc(1.51,1.17,16*Math.PI/180,344*Math.PI/180);
-  const dayWheel=mesh(dial,mapFace(extrude(dayDisc,.014,.001,64)),dayMaterial,'calendar-day-wheel',0,0,-.011);
-  dayWheel.userData.selectedDay='WEDNESDAY';
+
   const sunray=texture(1024,(ctx,n)=>{
     const data=ctx.createImageData(n,n);
     for(let y=0;y<n;y++)for(let x=0;x<n;x++){
       const dx=(x-n/2)/(n/2),dy=(y-n/2)/(n/2),r=Math.hypot(dx,dy),a=Math.atan2(dy,dx),i=(y*n+x)*4;
-      const sweep=.89+.08*Math.cos(a-1.0)+.06*Math.cos(a*2+.7), edge=1-.28*Math.pow(Math.min(1,r),3);
-      const fine=Math.sin(a*1300+r*8)*.013+(noise(x,y)-.5)*.016;
-      data.data[i]=19*(sweep+fine)*edge;data.data[i+1]=69*(sweep+fine)*edge;data.data[i+2]=47*(sweep+fine)*edge;data.data[i+3]=255;
+      // concentric engine turning: a fine groove every ~0.9% of the radius,
+      // each one catching a highlight on its inner wall and shading on its outer
+      const rings=Math.sin(r*520)*.5+.5, wall=Math.pow(rings,2.2)*.17-.055;
+      // the lathe leaves a faint spiral, and the light falls across it
+      const spiral=Math.sin(r*520+a*2.0)*.022;
+      const sweep=.88+.07*Math.cos(a-1.0), edge=1-.30*Math.pow(Math.min(1,r),2.6);
+      const grain=(noise(x,y)-.5)*.013;
+      const v=(sweep+wall+spiral+grain)*edge;
+      data.data[i]=18*v;data.data[i+1]=72*v;data.data[i+2]=48*v;data.data[i+3]=255;
     }ctx.putImageData(data,0,0);
   },true);
   const faceMaterial=mat(new THREE.MeshPhysicalMaterial({map:sunray,color:'#ffffff',metalness:.26,roughness:.30,clearcoat:.65,clearcoatRoughness:.22,envMapIntensity:.66}));
   const face=circleShape(1.785,[[0,0,.05]]);
   face.holes.push(roundedRect(1.225,0,.36,.30,.018,new THREE.Path()));
-  face.holes.push(dayArc(1.46,1.205,67*Math.PI/180,113*Math.PI/180,new THREE.Path()));
   mesh(dial,mapFace(extrude(face,.027,.002,64)),faceMaterial,'dial-surface').userData.opaqueFace=true;
   const dateFrame=roundedRect(1.225,0,.428,.364,.031);
   dateFrame.holes.push(roundedRect(1.225,0,.36,.30,.018,new THREE.Path()));
   mesh(dial,extrude(dateFrame,.014,.006,12),lightGold,'date-aperture-frame',0,0,.030);
-  const dayFrame=dayArc(1.49,1.177,65.8*Math.PI/180,114.2*Math.PI/180);
-  dayFrame.holes.push(dayArc(1.46,1.205,67*Math.PI/180,113*Math.PI/180,new THREE.Path()));
-  mesh(dial,extrude(dayFrame,.012,.004,16),lightGold,'day-aperture-frame',0,0,.030);
+
   // A polished sloped rehaut reflects above the raised markers.
   mesh(dial,lathe([[1.69,.029],[1.77,.029],[1.787,.093],[1.773,.105],[1.69,.029]],128),satinGold,'dial-rehaut');
   mesh(dial,ring(1.696,1.684,.005,.001),lightGold,'chapter-ring',0,0,.031);
@@ -237,28 +231,6 @@ export function createTimepieceModel(THREE, resources) {
   mesh(hands,cylinder(.073,.020,40),gold,'hand-cap',0,0,.083);
   mesh(hands,cylinder(.028,.008,24),lightGold,'hand-pivot',0,0,.097);
   mesh(glass,lathe([[0,.075],[1.30,.060],[1.68,.039],[1.782,.020],[1.785,.035],[1.72,.064],[1.30,.100],[0,.123]],128),glassMaterial,'sapphire-surface');
-  // The lens refracts the existing date wheel. Its low-strength reflection is
-  // deliberate: an opaque white bubble would conceal the actual aperture.
-  const lensMaterial=mat(new THREE.MeshPhysicalMaterial({color:'#ffffff',metalness:0,roughness:.008,transmission:1,ior:1.52,thickness:.16,transparent:true,opacity:.28,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:.20,depthWrite:false}));
-  function cyclopsGeometry(){
-    const positions=[],indices=[],nr=10,ns=64;
-    const seat=(x,y)=>{
-      const r=Math.hypot(1.225+x,y);
-      return r<=1.30?.123-(.023*r/1.30)+.001:.100-(.036*(r-1.30)/.42)+.001;
-    };
-    for(let j=0;j<=nr;j++)for(let i=0;i<=ns;i++){
-      const r=j/nr,a=i/ns*TAU,x=Math.cos(a)*.275*r,y=Math.sin(a)*.205*r;
-      positions.push(x,y,seat(x,y)+.006+.105*Math.sqrt(1-r*r));
-    }
-    for(let j=0;j<nr;j++)for(let i=0;i<ns;i++){
-      const a=j*(ns+1)+i,b=a+1,c=a+ns+1,d=c+1;indices.push(a,c,b,b,c,d);
-    }
-    const offset=positions.length/3;positions.push(0,0,seat(0,0));
-    for(let i=0;i<=ns;i++){const a=i/ns*TAU,x=Math.cos(a)*.275,y=Math.sin(a)*.205;positions.push(x,y,seat(x,y));}
-    for(let i=0;i<ns;i++){indices.push(offset,offset+i+2,offset+i+1);const top=nr*(ns+1)+i;indices.push(top,offset+i+1,top+1,top+1,offset+i+1,offset+i+2);}
-    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setIndex(indices);g.computeVertexNormals();return geo(g);
-  }
-  mesh(glass,cyclopsGeometry(),lensMaterial,'date-cyclops',1.225,0,0);
   const casters=new Set(['movement-bridge','hand-stem','hour-baton']);
   const receivers=new Set(['movement-plate','dial-surface','movement-bridge','barrel-cap']);
   model.traverse(part=>{if(part.isMesh){part.castShadow=casters.has(part.userData.watchRole);part.receiveShadow=receivers.has(part.userData.watchRole);}});
