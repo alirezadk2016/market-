@@ -416,7 +416,7 @@
     try {
       const [threeModule, modelModule] = await Promise.all([
         import('./assets/vendor/three-r180/three.module.min.js'),
-        import('./timepiece-model.js?v=az-round-20261224')
+        import('./timepiece-model.js?v=az-indices-20261224')
       ]);
       THREE = threeModule;
       if (dead) return;

@@ -1,7 +1,7 @@
 /* An original A.z mechanical design study. The visual references are classical
  * gold day/date watches; this is not a replica or a catalogue product model. */
 import { createMovement } from './timepiece-movement.js?v=watch-prestige-20261105';
-import { createStrap } from './timepiece-strap.js?v=az-round-20261224';
+import { createStrap } from './timepiece-strap.js?v=az-indices-20261224';
 
 export function createTimepieceModel(THREE, resources) {
   const { ownGeometry: geo, ownMaterial: mat, textures, document } = resources;
@@ -178,14 +178,41 @@ export function createTimepieceModel(THREE, resources) {
     const s=new THREE.Shape();s.moveTo(-width*.5,-length*.5);s.lineTo(width*.5,-length*.5);
     s.lineTo(width*.5,length*.38);s.lineTo(0,length*.5);s.lineTo(-width*.5,length*.38);s.closePath();return s;
   }
+  // An applied index is not a slab. It is a small solid with a ridge down its
+  // centre and a facet falling to each side, sitting on a plinth clear of the
+  // dial. Each facet answers the light from a different angle, so the markers
+  // flash one at a time as the watch turns — which is the single thing that
+  // separates a real dial from a printed one. Built unindexed so every facet
+  // keeps its own hard normal.
+  function appliedIndex(width,length,height,ridge){
+    const w=width*.5, l=length*.5, h=height, r=ridge*.5;
+    const A=[-w,-l,0], B=[w,-l,0], C=[w,l,0], D=[-w,l,0];
+    const E=[-r,-l,h], F=[r,-l,h], G=[r,l,h], H=[-r,l,h];
+    const tri=[ [B,C,G],[B,G,F],            // right facet
+                [D,A,E],[D,E,H],            // left facet
+                [F,G,H],[F,H,E],            // the flat ridge along the top
+                [A,B,F],[A,F,E],            // the end nearest the centre
+                [C,D,H],[C,H,G],            // the end nearest the rim
+                [A,D,C],[A,C,B] ];          // seat
+    const position=[];
+    tri.forEach(t=>t.forEach(v=>position.push(v[0],v[1],v[2])));
+    const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(position,3));
+    g.computeVertexNormals(); return geo(g);
+  }
   const markerPoses=[],inlayPoses=[];
   for(let i=1;i<12;i++)if(i!==3){
     const a=i/12*TAU;markerPoses.push([Math.sin(a)*1.455,Math.cos(a)*1.455,.035,0,0,-a]);
     inlayPoses.push([Math.sin(a)*1.445,Math.cos(a)*1.445,.069,0,0,-a]);
   }
   markerPoses.push([0,1.587,.035,0,0,0,1,.40,1]);
-  instances(dial,extrude(batonShape(.108,.285),.025,.012,8),gold,markerPoses,'hour-baton');
-  instances(dial,extrude(batonShape(.038,.205),.004,.002,6),lume,inlayPoses,'index-inlay');
+  instances(dial,appliedIndex(.122,.300,.062,.040),gold,markerPoses,'hour-index');
+  // A narrow polished plinth lifts each index clear of the dial, so it casts a
+  // line of shadow and reads as fitted rather than drawn on.
+  instances(dial,extrude(roundedRect(0,0,.146,.324,.018),.016,.004,8),lightGold,
+    markerPoses.map(p=>[p[0],p[1],p[2]-.013,p[3],p[4],p[5],p[6]||1,p[7]||1,p[8]||1]),'index-plinth');
+  instances(dial,appliedIndex(.034,.200,.012,.020),lume,
+    inlayPoses.map(p=>[p[0],p[1],p[2]-.004,p[3],p[4],p[5]]),'index-lume');
   // A restrained identity is enamel, separated from the reflecting dial.
   const signature=texture(1024,(ctx,n)=>{
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#e7d39f';
