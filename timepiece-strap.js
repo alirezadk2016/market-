@@ -39,10 +39,10 @@ export function createStrap(THREE, resources) {
   const links=linkGeometry();
   function section(t) {
     const theta=t*Math.PI/2, sin=Math.sin(theta), cos=Math.cos(theta);
-    const y=2.15*cos+1.45*Math.sin(t*Math.PI), z=-.15-3.10*Math.pow(sin,1.5);
-    const dy=-2.15*Math.PI/2*sin+1.45*Math.PI*Math.cos(t*Math.PI);
+    const y=2.28*cos+1.45*Math.sin(t*Math.PI), z=-.12-3.10*Math.pow(sin,1.5);
+    const dy=-2.28*Math.PI/2*sin+1.45*Math.PI*Math.cos(t*Math.PI);
     const dz=-3.10*1.5*Math.sqrt(Math.max(0,sin))*cos*Math.PI/2;
-    return {y,z,rx:Math.atan2(dz,dy),width:1.52-.21*t};
+    return {y,z,rx:Math.atan2(dz,dy),width:1.62-.27*t};
   }
   // Equal arc-length spacing keeps each small articulation gap consistent even
   // where the bracelet bends under the wrist, unlike uniform parameter steps.
@@ -65,9 +65,9 @@ export function createStrap(THREE, resources) {
       edges.push({x:sign*xEdge,y:p.y,z:p.z,rx:p.rx,sx:edge});
       heads.push({x:sign*(p.width/2+.008),y:p.y,z:p.z-.008,ry:Math.PI/2});
     }
-    pins.push({x:0,y:p.y,z:p.z-.008,sx:p.width/1.52});
+    pins.push({x:0,y:p.y,z:p.z-.008,sx:p.width/1.62});
   }
-  const pinG=new THREE.CylinderGeometry(.024,.024,1.52,12); pinG.rotateZ(Math.PI/2);
+  const pinG=new THREE.CylinderGeometry(.024,.024,1.62,12); pinG.rotateZ(Math.PI/2);
   const headShape=new THREE.Shape(); headShape.absarc(0,0,.030,0,Math.PI*2);
   const slot=new THREE.Path();slot.moveTo(-.016,-.003);slot.lineTo(.016,-.003);slot.lineTo(.016,.003);slot.lineTo(-.016,.003);slot.closePath();headShape.holes.push(slot);
   const headG=new THREE.ExtrudeGeometry(headShape,{depth:.014,bevelEnabled:false,curveSegments:8});
