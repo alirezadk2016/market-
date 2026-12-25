@@ -26,6 +26,8 @@ export function createStrap(THREE, resources) {
   }
   const polished=mat(new THREE.MeshPhysicalMaterial({color:'#c6cbcd',metalness:1,roughness:.11,clearcoat:.12,clearcoatRoughness:.10,envMapIntensity:.72}));
   const brushed=mat(new THREE.MeshPhysicalMaterial({color:'#7f8a90',metalness:1,roughness:.40,anisotropy:.70,bumpMap:brushing,bumpScale:.0013,envMapIntensity:.54}));
+  const gold=mat(new THREE.MeshPhysicalMaterial({color:'#d8bd8b',metalness:1,roughness:.155,clearcoat:.14,clearcoatRoughness:.12,envMapIntensity:.84}));
+  const goldSatin=mat(new THREE.MeshPhysicalMaterial({color:'#cdb080',metalness:1,roughness:.30,anisotropy:.55,bumpMap:brushing,bumpScale:.0010,envMapIntensity:.66}));
   const recessed=mat(new THREE.MeshStandardMaterial({color:'#343d40',metalness:.9,roughness:.28}));
   // Each link has a genuinely rounded top and a shallow flat underside, extruded
   // across the bracelet. Fine gaps remain between both rows and link sections.
@@ -57,7 +59,7 @@ export function createStrap(THREE, resources) {
   const AIR=.020;
   for(let i=0;i<=rows;i++) {
     const p=atDistance(i*pitch), usable=p.width-4*AIR;
-    const c=usable*.276, mid=usable*.221, edge=usable*.141;
+    const c=usable*.340, mid=usable*.190, edge=usable*.140;
     const xMid=c/2+AIR+mid/2, xEdge=c/2+AIR+mid+AIR+edge/2;
     centres.push({x:0,y:p.y,z:p.z,rx:p.rx,sx:c});
     for(const sign of [-1,1]) {
@@ -73,9 +75,9 @@ export function createStrap(THREE, resources) {
   const headG=new THREE.ExtrudeGeometry(headShape,{depth:.014,bevelEnabled:false,curveSegments:8});
   for(const lower of [false,true]) {
     const half=role(new THREE.Group(),'bracelet-half'); half.rotation.z=lower?Math.PI:0; strap.add(half);
-    batch(half,links,polished,centres,'bracelet-link').userData.finish='polished-centre';
-    batch(half,links,polished,mids,'bracelet-link').userData.finish='polished-inner';
-    batch(half,links,brushed,edges,'bracelet-link').userData.finish='brushed-edge';
+    batch(half,links,gold,centres,'bracelet-link').userData.finish='gold-centre';
+    batch(half,links,polished,mids,'bracelet-link').userData.finish='steel-inner';
+    batch(half,links,brushed,edges,'bracelet-link').userData.finish='steel-edge';
     batch(half,geo(pinG.clone()),brushed,pins,'bracelet-pin');
     batch(half,geo(headG.clone()),polished,heads,'bracelet-pin-head');
   }
@@ -90,9 +92,9 @@ export function createStrap(THREE, resources) {
   mesh(clasp,geo(new THREE.ExtrudeGeometry(frame,{depth:.065,bevelEnabled:true,bevelSize:.014,bevelThickness:.014,bevelSegments:2,curveSegments:8})),brushed,'clasp-frame',0,0,-.08);
   mesh(clasp,plate(1.25,1.06,.09,.060),brushed,'clasp-cover',0,0,0);
   // Narrow polished shoulder and recessed two-piece folding blades.
-  mesh(clasp,plate(1.20,.22,.06,.020),polished,'clasp-shoulder',0,.43,.065);
+  mesh(clasp,plate(1.20,.22,.06,.020),gold,'clasp-shoulder',0,.43,.065);
   const blades=[{x:-.20,y:0,z:-.11},{x:.20,y:0,z:-.14}];
-  batch(clasp,plate(.31,.88,.06,.026),polished,blades,'clasp-folding-blade');
+  batch(clasp,plate(.31,.88,.06,.026),gold,blades,'clasp-folding-blade');
   const hingeG=new THREE.CylinderGeometry(.049,.049,1.21,24); hingeG.rotateZ(Math.PI/2);
   batch(clasp,geo(hingeG),polished,[{x:0,y:-.54,z:-.015},{x:0,y:.54,z:-.015}],'clasp-hinge');
   const lineG=geo(new THREE.BoxGeometry(1.03,.011,.006));

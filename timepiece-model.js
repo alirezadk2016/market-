@@ -1,7 +1,7 @@
 /* An original A.z mechanical design study. The visual references are classical
  * gold day/date watches; this is not a replica or a catalogue product model. */
 import { createMovement } from './timepiece-movement.js?v=watch-prestige-20261105';
-import { createStrap } from './timepiece-strap.js?v=az-indices-20261224';
+import { createStrap } from './timepiece-strap.js?v=az-twotone-20261225';
 
 export function createTimepieceModel(THREE, resources) {
   const { ownGeometry: geo, ownMaterial: mat, textures, document } = resources;
@@ -152,10 +152,10 @@ export function createTimepieceModel(THREE, resources) {
       const dx=(x-n/2)/(n/2),dy=(y-n/2)/(n/2),r=Math.hypot(dx,dy),a=Math.atan2(dy,dx),i=(y*n+x)*4;
       // concentric engine turning: a fine groove every ~0.9% of the radius,
       // each one catching a highlight on its inner wall and shading on its outer
-      const rings=Math.sin(r*520)*.5+.5, wall=Math.pow(rings,2.2)*.17-.055;
-      // the lathe leaves a faint spiral, and the light falls across it
-      const spiral=Math.sin(r*520+a*2.0)*.022;
-      const sweep=.88+.07*Math.cos(a-1.0), edge=1-.30*Math.pow(Math.min(1,r),2.6);
+      const rays=Math.sin(a*230)*.5+.5, wall=Math.pow(rays,1.7)*.15-.052;
+      // and a bright wedge where the rays face the light, as on the real thing
+      const spiral=Math.sin(a*230+r*2.0)*.016;
+      const sweep=.86+.19*Math.pow(Math.max(0,Math.cos(a-1.0)),2.4), edge=1-.34*Math.pow(Math.min(1,r),2.4);
       const grain=(noise(x,y)-.5)*.013;
       const v=(sweep+wall+spiral+grain)*edge;
       data.data[i]=18*v;data.data[i+1]=72*v;data.data[i+2]=48*v;data.data[i+3]=255;
@@ -217,7 +217,7 @@ export function createTimepieceModel(THREE, resources) {
   const signature=texture(1024,(ctx,n)=>{
     ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#e7d39f';
     ctx.font='italic 155px Georgia,serif';ctx.fillText('A.z',n*.5,n*.40);
-    ctx.font='27px Arial,sans-serif';ctx.fillText('P R E S T I G E',n*.5,n*.64);
+    ctx.font='27px Arial,sans-serif';ctx.fillText('A U T O M A T I C',n*.5,n*.64);
   },true);
   const signatureMat=mat(new THREE.MeshStandardMaterial({map:signature,color:'#ffffff',roughness:.70,transparent:true,alphaTest:.08,depthWrite:false}));
   mesh(dial,geo(new THREE.PlaneGeometry(.74,.48)),signatureMat,'dial-enamel-print',0,.69,.0305);
